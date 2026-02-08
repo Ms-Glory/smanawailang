@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - sman9found</title>
+    <meta name="description" content="Dashboard admin untuk mengelola barang temuan.">
+    <meta name="theme-color" content="#2563EB">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade { animation: fadeInUp .36s ease both; }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans">
+    <nav class="bg-blue-600 p-4 text-white shadow-lg">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-2xl font-bold tracking-wider"><i class="fas fa-cog mr-2"></i>Admin Dashboard</h1>
+            <div class="flex items-center space-x-3">
+                <a href="/" class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-full transition duration-300">
+                    <i class="fas fa-home mr-1"></i>Kembali ke Halaman Utama
+                </a>
+                <button onclick="logout()" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-full transition duration-300">
+                    <i class="fas fa-sign-out-alt mr-1"></i>Logout
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mx-auto p-6">
+        <h2 class="text-3xl font-bold text-gray-700 mb-6">Kelola Barang Temuan</h2>
+        <div id="itemsList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+    </div>
+
+    <div id="toast" class="fixed bottom-6 right-6 z-50"></div>
+
+    <script>
+        // Check if admin is logged in
+        if (localStorage.getItem('admin') !== 'true') {
+            window.location.href = '/';
+        }
+
+        function showToast(message, type = 'success') {
+            const id = 't'+Date.now();
+            const el = document.createElement('div');
+            el.id = id;
+            el.className = 'mb-3 px-4 py-2 rounded shadow-lg text-white ' + (type === 'success' ? 'bg-green-600' : 'bg-gray-600');
+            el.textContent = message;
+            document.getElementById('toast').appendChild(el);
+            setTimeout(()=>{ el.classList.add('opacity-0'); setTimeout(()=>el.remove(),400); }, 3000);
+        }
+
+        function escapeHtml(text) { const div = document.createElement('div'); div.textContent = text; return div.innerHTML; }
+
+        async function fetchItems() {
+            try {
+                const res = await fetch('/api/items');
+                if (!res.ok) throw new Error('Failed to fetch items');
+                const items = await res.json();
+                renderItems(items);
+            } catch (err) {
+                console.error(err);
+                showToast('Gagal memuat data barang.', 'error');
+            }
+        }
+
+        function renderItems(items) {
+            const list = document.getElementById('itemsList');
+            list.innerHTML = '';
+            if (items.length === 0) {
+                list.innerHTML = '<p class="text-gray-500 col-span-full text-center">Tidak ada barang temuan.</p>';
+                return;
+            }
+            items.forEach((item, i) => {
+                const card = document.createElement('div');
+                const taken = item.status === 'taken';
+                card.className = `bg-white rounded-xl shadow-md overflow-hidden transform transition duration-300 animate-fade`;
+                card.innerHTML = `
+                    <img src="${item.image}" alt="${escapeHtml(item.title)}" class="h-48 w-full object-cover">
+                    <div class="p-4">
+                        <span class="${taken ? 'bg-gray-200 text-gray-600' : 'bg-green-100 text-green-600'} text-xs font-bold px-2 py-1 rounded uppercase">${taken ? 'Sudah Diambil' : 'Tersedia'}</span>
+                        <h4 class="text-lg font-bold mt-2">${escapeHtml(item.title)}</h4>
+                        <p class="text-gray-500 text-sm mb-4"><i class="fas fa-map-marker-alt mr-1"></i> ${escapeHtml(item.location)}</p>
+                        <div class="flex space-x-2">
+                            <button onclick="deleteItem(${item.id})" class="flex-1 bg-red-600 text-white py-2 rounded-lg hover:bg-red-700 transition">
+                                <i class="fas fa-trash mr-1"></i>Hapus
+                            </button>
+                        </div>
+                    </div>
+                `;
+                list.appendChild(card);
+            });
+        }
+
+        async function deleteItem(id) {
+            if (!confirm('Hapus barang ini?')) return;
+            try {
+                const res = await fetch('/api/items/' + id, { method: 'DELETE' });
+                if (!res.ok) throw new Error('Gagal hapus');
+                showToast('Barang dihapus! ✅');
+                fetchItems(); // refresh
+            } catch (err) {
+                console.error(err);
+                showToast('Gagal menghapus barang.', 'error');
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('admin');
+            window.location.href = '/';
+        }
+
+        document.addEventListener('DOMContentLoaded', fetchItems);
+    </script>
+</body>
+</html>

@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>sman9found</title>
+    <meta name="description" content="Platform sederhana untuk melaporkan dan mengklaim barang temuan di sekolah.">
+    <meta name="theme-color" content="#2563EB">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* Simple animations for cards & modals */
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade { animation: fadeInUp .36s ease both; }
+
+        @keyframes scaleIn { from { opacity: 0; transform: scale(.96) translateY(-8px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+        .modal-scale { animation: scaleIn .18s cubic-bezier(.2,.9,.2,1) both; transform-origin: top center; }
+
+        /* spinner inside button */
+        .button-spinner { border-left-color: transparent; border-radius: 50%; animation: spin 1s linear infinite; border: 2px solid rgba(255,255,255,0.35); width: 16px; height: 16px; display: inline-block; vertical-align: middle; margin-right: 8px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* small accessibility helper for focus states */
+        .focus-ring:focus { outline: none; box-shadow: 0 0 0 3px rgba(59,130,246,0.25); border-color: rgba(59,130,246,0.5); }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans">
+    <a href="#mainContent" class="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 bg-white text-blue-700 px-3 py-2 rounded">Skip to content</a>
+
+    <nav class="bg-blue-600 p-4 text-white shadow-lg">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-2xl font-bold tracking-wider"><i class="fas fa-search-location mr-2"></i>sman9found</h1>
+            <div class="flex items-center space-x-3">
+                <button onclick="openModal('reportModal')" class="bg-yellow-400 hover:bg-yellow-500 text-blue-900 font-bold py-2 px-4 rounded-full transition duration-300">
+                    + Lapor Temuan
+                </button>
+                <button onclick="openLoginModal()" class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-full transition duration-300">
+                    Admin Login
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="bg-blue-500 text-white py-10 px-4 text-center">
+        <h2 class="text-3xl font-semibold">Kehilangan Barang di Sekolah?</h2>
+        <p class="mt-2 text-blue-100">Cek daftar barang temuan di bawah ini sebelum lapor ke Guru Piket.</p>
+    </div>
+
+    <main id="mainContent" class="container mx-auto p-6">
+        <div class="flex justify-between items-center mb-6">
+            <h3 class="text-xl font-bold text-gray-700">Barang Terbaru</h3>
+            <div class="relative flex items-center space-x-3">
+                <div class="relative">
+                    <input id="searchInput" type="text" placeholder="Cari barang (nama atau lokasi)..." aria-label="Cari barang" class="pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400">
+                    <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
+                </div>
+            </div>
+        </div>
+
+        <div id="itemsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+    </main>
+
+    <footer class="mt-12 py-6 text-center text-gray-500 border-t">
+        <p>&copy; 2026 Proyek Akhir Informatika - SMAN 9 MALANG</p>
+    </footer>
+
+    <!-- Modal for Lapor Temuan -->
+    <div id="reportModal" role="dialog" aria-modal="true" aria-labelledby="reportModalTitle" aria-hidden="true" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full hidden">
+        <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white modalBox">
+            <div class="mt-3 text-center">
+                <h3 id="reportModalTitle" class="text-lg font-medium text-gray-900">Lapor Temuan Barang</h3>
+                <form id="reportForm" class="mt-4">
+                    <input id="itemName" name="name" type="text" placeholder="Nama Barang" class="w-full p-2 border rounded mb-2" required>
+                    <textarea id="itemDesc" name="description" placeholder="Deskripsi" class="w-full p-2 border rounded mb-2" required></textarea>
+                    <input id="itemLocation" name="location" type="text" placeholder="Lokasi" class="w-full p-2 border rounded mb-2" required>
+                    <input id="reportImage" name="image" type="file" accept="image/*" class="w-full p-2 border rounded mb-2" onchange="previewReportImage(event)">
+                    <img id="reportImagePreview" class="w-full h-40 object-cover rounded mb-2 hidden" alt="Pratinjau gambar">
+                    <button type="submit" class="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700">Kirim Laporan</button>
+                </form>
+                <button type="button" onclick="closeModal('reportModal')" class="mt-3 w-full bg-gray-300 text-gray-700 py-2 rounded">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin UI removed -->
+
+    <!-- Modal for Detail & Klaim -->
+    <div id="detailModal" role="dialog" aria-modal="true" aria-labelledby="itemTitle" aria-hidden="true" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full hidden">
+        <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white modalBox">
+            <div class="mt-3 text-center">
+                <h3 id="itemTitle" class="text-lg font-medium text-gray-900">Detail Barang</h3>
+                <img id="itemImage" src="" alt="Item" class="w-full h-48 object-cover rounded mb-4">
+                <p id="itemLocation" class="text-gray-600 mb-4"></p>
+                <form id="claimForm" class="mt-4">
+                    <input id="claimerName" type="text" placeholder="Nama Lengkap" class="w-full p-2 border rounded mb-2" required>
+                    <input id="claimerClass" type="text" placeholder="Kelas" class="w-full p-2 border rounded mb-2" required>
+                    <input id="claimerContact" type="text" placeholder="Kontak (No. HP/Email)" class="w-full p-2 border rounded mb-2" required>
+                    <button type="submit" class="w-full bg-green-600 text-white py-2 rounded hover:bg-green-700">Klaim Barang</button>
+                </form>
+                <!-- Delete button removed (admin functionality disabled) -->
+                <button type="button" onclick="closeModal('detailModal')" class="mt-3 w-full bg-gray-300 text-gray-700 py-2 rounded">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for Admin Dashboard -->
+    <div id="adminModal" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle" aria-hidden="true" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full hidden">
+        <div class="relative top-20 mx-auto p-5 border w-11/12 max-w-4xl shadow-lg rounded-md bg-white modalBox">
+            <div class="mt-3">
+                <h3 id="adminModalTitle" class="text-lg font-medium text-gray-900 mb-4">Dasbor Admin - Barang Sudah Diambil</h3>
+                <div id="adminItemsList" class="max-h-96 overflow-y-auto"></div>
+                <button type="button" onclick="closeModal('adminModal')" class="mt-4 w-full bg-gray-300 text-gray-700 py-2 rounded">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for Admin Login -->
+    <div id="loginModal" role="dialog" aria-modal="true" aria-labelledby="loginModalTitle" aria-hidden="true" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full hidden">
+        <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white modalBox">
+            <div class="mt-3 text-center">
+                <h3 id="loginModalTitle" class="text-lg font-medium text-gray-900">Admin Login</h3>
+                <form id="loginForm" class="mt-4">
+                    <input id="username" name="username" type="text" placeholder="Username" class="w-full p-2 border rounded mb-2" required>
+                    <input id="password" name="password" type="password" placeholder="Password" class="w-full p-2 border rounded mb-2" required>
+                    <button type="submit" class="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700">Login</button>
+                </form>
+                <button type="button" onclick="closeModal('loginModal')" class="mt-3 w-full bg-gray-300 text-gray-700 py-2 rounded">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="fixed bottom-6 right-6 z-50"></div>
+
+    <script>
+        // Backend-enabled client + animations + graceful fallback
+        const STORAGE_KEY = 'skulfound_items';
+        let serverAvailable = false;
+
+        async function fetchItemsFromServer() {
+            try {
+                const res = await fetch('/api/items');
+                if (!res.ok) throw new Error('Server response not ok');
+                const data = await res.json();
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+                serverAvailable = true;
+                return data;
+            } catch (err) {
+                console.warn('Backend tidak tersedia, fallback ke localStorage');
+                serverAvailable = false;
+                return readItems();
+            }
+        }
+
+        const initialItems = [];
+        function readItems() {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(initialItems));
+                return initialItems.slice();
+            }
+            try {
+                return JSON.parse(raw);
+            } catch (e) {
+                console.error('Gagal membaca storage, reset ke awal', e);
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(initialItems));
+                return initialItems.slice();
+            }
+        }
+        function saveItems(items) { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); }
+
+        function showToast(message, type = 'success') {
+            const id = 't'+Date.now();
+            const el = document.createElement('div');
+            el.id = id;
+            el.className = 'mb-3 px-4 py-2 rounded shadow-lg text-white ' + (type === 'success' ? 'bg-green-600' : 'bg-gray-600');
+            el.textContent = message;
+            document.getElementById('toast').appendChild(el);
+            setTimeout(()=>{ el.classList.add('opacity-0'); setTimeout(()=>el.remove(),400); }, 3000);
+        }
+
+        function renderItems(filter = '') {
+            const grid = document.getElementById('itemsGrid');
+            grid.innerHTML = '';
+            const items = readItems();
+            const q = filter.trim().toLowerCase();
+            items.forEach((item, i) => {
+                if (q && !(item.title.toLowerCase().includes(q) || item.location.toLowerCase().includes(q))) return;
+                const card = document.createElement('div');
+                const taken = item.status === 'taken';
+                card.className = `bg-white rounded-xl shadow-md overflow-hidden transform transition duration-300 ${taken ? 'opacity-75' : 'hover:shadow-xl hover:scale-105'} animate-fade`;
+                card.innerHTML = `
+                    <img src="${item.image}" alt="${escapeHtml(item.title)}" class="h-48 w-full object-cover">
+                    <div class="p-4">
+                        <span class="${taken ? 'bg-gray-200 text-gray-600' : 'bg-green-100 text-green-600'} text-xs font-bold px-2 py-1 rounded uppercase">${taken ? 'Sudah Diambil' : 'Tersedia'}</span>
+                        <h4 class="text-lg font-bold mt-2 ${taken ? 'text-gray-400' : ''}">${escapeHtml(item.title)}</h4>
+                        <p class="${taken ? 'text-gray-400' : 'text-gray-500'} text-sm mb-4"><i class="fas fa-map-marker-alt mr-1"></i> ${escapeHtml(item.location)}</p>
+                        <button class="w-full ${taken ? 'bg-gray-300 text-gray-500 cursor-not-allowed' : 'bg-blue-600 text-white hover:bg-blue-700'} py-2 rounded-lg transition" ${taken ? 'disabled' : ''} onclick="openDetailModal(${item.id})">Detail & Klaim</button>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function escapeHtml(text) { const div = document.createElement('div'); div.textContent = text; return div.innerHTML; }
+
+        // Modal management with basic focus restore, ESC/backdrop and modal animation
+        let lastFocused = null;
+        function openModal(modalId) {
+            lastFocused = document.activeElement;
+            const modal = document.getElementById(modalId);
+            modal.classList.remove('hidden');
+            modal.setAttribute('aria-hidden', 'false');
+            modal.addEventListener('click', backdropClick);
+            document.addEventListener('keydown', escapeHandler);
+            // scale animation on modal box
+            const box = modal.querySelector('.modalBox');
+            if (box) { box.classList.add('modal-scale'); box.addEventListener('animationend', ()=>box.classList.remove('modal-scale'), { once: true }); }
+            // focus first focusable
+            const focusable = modal.querySelector('button, [href], input, textarea, select, [tabindex]:not([tabindex="-1"])');
+            if (focusable) focusable.focus();
+        }
+
+        function closeModal(modalId) {
+            const modal = document.getElementById(modalId);
+            modal.classList.add('hidden');
+            modal.setAttribute('aria-hidden', 'true');
+            modal.removeEventListener('click', backdropClick);
+            document.removeEventListener('keydown', escapeHandler);
+            if (lastFocused) lastFocused.focus();
+        }
+
+        function backdropClick(e) {
+            if (e.target && (e.target.id === 'reportModal' || e.target.id === 'detailModal' || e.target.id === 'adminModal' || e.target.id === 'loginModal')) {
+                closeModal(e.target.id);
+            }
+        }
+
+        function escapeHandler(e) {
+            if (e.key === 'Escape') {
+                const openReport = document.getElementById('reportModal');
+                const openDetail = document.getElementById('detailModal');
+                const openAdmin = document.getElementById('adminModal');
+                const openLogin = document.getElementById('loginModal');
+                if (!openReport.classList.contains('hidden')) closeModal('reportModal');
+                if (!openDetail.classList.contains('hidden')) closeModal('detailModal');
+                if (!openAdmin.classList.contains('hidden')) closeModal('adminModal');
+                if (!openLogin.classList.contains('hidden')) closeModal('loginModal');
+            }
+        }
+
+        async function openDetailModal(id) {
+            const items = readItems();
+            const item = items.find(i=>i.id === id);
+            if (!item) return;
+            document.getElementById('itemTitle').textContent = item.title;
+            document.getElementById('itemImage').src = item.image;
+            document.getElementById('itemLocation').textContent = 'Lokasi: ' + item.location;
+            document.getElementById('detailModal').dataset.currentItem = id;
+            openModal('detailModal');
+        }
+
+        function openLoginModal() {
+            openModal('loginModal');
+        }
+
+        async function openAdminModal() {
+            const items = readItems().filter(i => i.status === 'taken');
+            const list = document.getElementById('adminItemsList');
+            list.innerHTML = '';
+            if (items.length === 0) {
+                list.innerHTML = '<p class="text-gray-500">Tidak ada barang yang sudah diambil.</p>';
+            } else {
+                items.forEach(item => {
+                    const div = document.createElement('div');
+                    div.className = 'bg-gray-100 p-4 rounded mb-2 flex justify-between items-center';
+                    div.innerHTML = `
+                        <div>
+                            <h4 class="font-bold">${escapeHtml(item.title)}</h4>
+                            <p class="text-sm text-gray-600">Lokasi: ${escapeHtml(item.location)}</p>
+                        </div>
+                        <button onclick="deleteItem(${item.id})" class="bg-red-600 text-white px-3 py-1 rounded hover:bg-red-700">Hapus</button>
+                    `;
+                    list.appendChild(div);
+                });
+            }
+            openModal('adminModal');
+        }
+
+        async function deleteItem(id) {
+            if (!confirm('Hapus barang ini?')) return;
+            if (serverAvailable) {
+                try {
+                    const res = await fetch('/api/items/' + id, { method: 'DELETE' });
+                    if (!res.ok) throw new Error('Gagal hapus');
+                    const items = readItems().filter(i => i.id !== id);
+                    saveItems(items);
+                    renderItems(document.getElementById('searchInput').value);
+                    showToast('Barang dihapus! ✅');
+                    openAdminModal(); // refresh
+                } catch (err) {
+                    console.error(err);
+                    showToast('Gagal menghapus dari server.', 'error');
+                }
+            } else {
+                const items = readItems().filter(i => i.id !== id);
+                saveItems(items);
+                renderItems(document.getElementById('searchInput').value);
+                showToast('Barang dihapus (offline) ✅');
+                openAdminModal();
+            }
+        }
+
+        function previewReportImage(e) {
+            const file = e.target.files && e.target.files[0];
+            const preview = document.getElementById('reportImagePreview');
+            if (!file) { preview.src = ''; preview.classList.add('hidden'); delete preview.dataset.img; return; }
+            const reader = new FileReader();
+            reader.onload = function(ev) { preview.src = ev.target.result; preview.classList.remove('hidden'); preview.dataset.img = ev.target.result; };
+            reader.readAsDataURL(file);
+        }
+
+        // Handle forms and backend integration
+        document.addEventListener('DOMContentLoaded', async function() {
+            const search = document.getElementById('searchInput');
+            try {
+                const items = await fetchItemsFromServer();
+                saveItems(items);
+            } catch (e) {
+                // handled inside fetch function
+            }
+            renderItems();
+
+            search.addEventListener('input', function(e) { renderItems(e.target.value); });
+
+            const reportForm = document.getElementById('reportForm');
+            const reportBtn = reportForm.querySelector('button[type="submit"]');
+
+            reportForm.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                const name = document.getElementById('itemName').value.trim();
+                const desc = document.getElementById('itemDesc').value.trim();
+                const location = document.getElementById('itemLocation').value.trim();
+                const fileInput = document.getElementById('reportImage');
+
+                // show spinner
+                reportBtn.disabled = true;
+                const oldText = reportBtn.innerHTML;
+                reportBtn.innerHTML = '<span class="button-spinner" aria-hidden="true"></span> Mengirim...';
+
+                if (serverAvailable) {
+                    try {
+                        const fd = new FormData();
+                        fd.append('name', name);
+                        fd.append('description', desc);
+                        fd.append('location', location);
+                        if (fileInput.files && fileInput.files[0]) fd.append('image', fileInput.files[0]);
+                        const res = await fetch('/api/items', { method: 'POST', body: fd });
+                        if (!res.ok) throw new Error('Upload gagal');
+                        const newItem = await res.json();
+                        const items = readItems(); items.unshift(newItem); saveItems(items);
+                        renderItems(search.value);
+                        showToast('Laporan temuan berhasil dikirim! ✅');
+                        reportForm.reset();
+                        document.getElementById('reportImagePreview').classList.add('hidden');
+                        closeModal('reportModal');
+                    } catch (err) {
+                        console.error(err);
+                        showToast('Gagal menghubungi server, simpan ke lokal.', 'error');
+                        // fallback to local
+                        const preview = document.getElementById('reportImagePreview');
+                        const image = preview && preview.dataset && preview.dataset.img ? preview.dataset.img : 'https://images.unsplash.com/photo-1526403224740-2f5ac4e3a0d2?auto=format&fit=crop&w=500&q=80';
+                        const items = readItems(); const newItem = { id: Date.now(), title: name, location, image, status: 'available', description: desc };
+                        items.unshift(newItem); saveItems(items); renderItems(search.value); showToast('Disimpan ke perangkat (offline) ✅');
+                        reportForm.reset(); document.getElementById('reportImagePreview').classList.add('hidden'); closeModal('reportModal');
+                    }
+                } else {
+                    // offline fallback
+                    const preview = document.getElementById('reportImagePreview');
+                    const image = preview && preview.dataset && preview.dataset.img ? preview.dataset.img : 'https://images.unsplash.com/photo-1526403224740-2f5ac4e3a0d2?auto=format&fit=crop&w=500&q=80';
+                    const items = readItems(); const newItem = { id: Date.now(), title: name, location, image, status: 'available', description: desc };
+                    items.unshift(newItem); saveItems(items); renderItems(search.value); showToast('Disimpan ke perangkat (offline) ✅');
+                    reportForm.reset(); document.getElementById('reportImagePreview').classList.add('hidden'); closeModal('reportModal');
+                }
+
+                // restore button
+                reportBtn.disabled = false;
+                reportBtn.innerHTML = oldText;
+            });
+
+            const claimForm = document.getElementById('claimForm');
+            claimForm.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                const modal = document.getElementById('detailModal');
+                const id = Number(modal.dataset.currentItem);
+                if (serverAvailable) {
+                    try {
+                        const res = await fetch('/api/items/' + id, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'taken' }) });
+                        if (!res.ok) throw new Error('Gagal klaim');
+                        const updated = await res.json();
+                        const items = readItems(); const idx = items.findIndex(i=>i.id === id); if (idx > -1) { items[idx] = updated; saveItems(items); }
+                        renderItems(document.getElementById('searchInput').value);
+                        showToast('Permintaan klaim berhasil dikirim! ✅');
+                    } catch (err) {
+                        console.error(err);
+                        showToast('Gagal menghubungi server, coba lagi nanti.', 'error');
+                    }
+                } else {
+                    const items = readItems(); const idx = items.findIndex(i=>i.id === id);
+                    if (idx > -1) { items[idx].status = 'taken'; saveItems(items); renderItems(document.getElementById('searchInput').value); showToast('Status disimpan (offline) ✅'); }
+                }
+                this.reset(); closeModal('detailModal');
+            });
+
+            const loginForm = document.getElementById('loginForm');
+            loginForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                const username = document.getElementById('username').value.trim();
+                const password = document.getElementById('password').value.trim();
+                if (username === 'admin' && password === '12345678') {
+                    localStorage.setItem('admin', 'true');
+                    window.location.href = '/admin';
+                } else {
+                    showToast('Login gagal: Username atau password salah.', 'error');
+                }
+                this.reset();
+            });
+
+            // Delete functionality removed (admin features disabled)
+
+            // Reset local data (clears device-only storage and resets UI)
+            window.resetLocalData = function() {
+                if (!confirm('Reset data lokal? Semua laporan yang tersimpan di perangkat akan hilang. Lanjutkan?')) return;
+                // clear stored items on this device
+                saveItems([]);
+                renderItems();
+                showToast('Data lokal di-reset. Tampilan dikembalikan seperti semula ✅');
+            };
+        });
+    </script>
+</body>
+</html>
